@@ -350,7 +350,7 @@
         <p class="row"><a class="btn primary" href="#/start/mock" id="start-mock">Start a mock exam</a> <a class="btn" href="#/start/drill">Weak-area drill (20Q)</a> <a class="btn" href="#/review">Review deck</a></p></section>
       <h2>Your mock exams</h2>
       ${mocks.length ? `<table class="tbl"><thead><tr><th scope="col">Date</th><th scope="col">Raw</th><th scope="col">Scaled (est.)</th><th scope="col">Result</th></tr></thead><tbody>${mocks.map((a) =>
-        `<tr><td><a href="#/results/${esc(a.id)}">${SP.fmtDate(a.at)}</a></td><td>${a.pct}%</td><td>${a.scaled}</td><td>${a.passed ? '✓ ≥ 750' : '✗ < 750'}</td></tr>`).join('')}</tbody></table>` : '<p>None yet.</p>'}
+        `<tr><td><a href="#/results/${esc(a.id)}">${SP.fmtDate(a.at)}</a></td><td>${Number(a.pct)}%</td><td>${Number(a.scaled)}</td><td>${a.passed ? '✓ ≥ 750' : '✗ < 750'}</td></tr>`).join('')}</tbody></table>` : '<p>None yet.</p>'}
       <h2>Weakest objectives so far</h2>
       ${weak.length ? `<ul class="weak">${weak.map((w) => `<li><strong>${esc(w.obj)}</strong>: ${w.pct}% <span class="muted">(${w.n} answers)</span></li>`).join('')}</ul>` : '<p>Not enough answers yet.</p>'}
       ${m.strategy ? '<p><a href="#/study?s=strategy">Read the exam-day strategy</a></p>' : ''}`;

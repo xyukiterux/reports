@@ -62,6 +62,13 @@
     out.reviewDone = Number.isFinite(out.reviewDone) ? out.reviewDone : 0;
     if (!['system', 'light', 'dark'].includes(out.theme)) out.theme = 'system';
     if (typeof out.epoch !== 'string') out.epoch = 'legacy';
+    // Imported progress is untrusted: keep only safe in-app links and typed attempt fields.
+    if (out.last && (typeof out.last !== 'object' || typeof out.last.hash !== 'string' || !/^#\/[\w\/\-?=.&%]*$/.test(out.last.hash))) out.last = null;
+    if (out.last) out.last = { hash: out.last.hash, title: typeof out.last.title === 'string' ? out.last.title : '', at: Number(out.last.at) || 0 };
+    const num = (x) => (Number.isFinite(Number(x)) ? Number(x) : 0);
+    out.attempts = (out.attempts || []).filter((a) => a && typeof a === 'object').map((a) => Object.assign({}, a, {
+      id: String(a.id == null ? '' : a.id), pct: num(a.pct), scaled: num(a.scaled), at: num(a.at),
+    }));
     return out;
   };
   function read() {
