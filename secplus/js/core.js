@@ -53,6 +53,17 @@
   const OBJ_KEYS = ['seen', 'seenP', 'days', 'review', 'cards', 'runs'];
   /** Accept a parsed object only if it has the expected shape; fill missing parts. Returns null when unusable. */
   // Whitelist + type every attempt field (imported progress is untrusted and attempts are rendered as HTML).
+  // PBQ answers from imported progress: keep only numbers, booleans and markup-free short strings, 4 levels deep.
+  SP.cleanAns = function (v, depth) {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+    if (typeof v === 'boolean') return v;
+    if (typeof v === 'string') return /^[^<>"'`&]{0,200}$/.test(v) ? v : '';
+    if (!v || typeof v !== 'object' || depth > 4) return null;
+    if (Array.isArray(v)) return v.slice(0, 200).map((x) => SP.cleanAns(x, depth + 1));
+    const r = {};
+    for (const k of Object.keys(v).slice(0, 200)) if (/^\w{1,32}$/.test(k)) r[k] = SP.cleanAns(v[k], depth + 1);
+    return r;
+  };
   SP.cleanAttempt = function (a) {
     const num = (x) => (Number.isFinite(Number(x)) ? Number(x) : 0);
     const str = (x, re) => (typeof x === 'string' && (!re || re.test(x)) ? x : '');
@@ -75,7 +86,7 @@
       passed: a.passed == null ? null : !!a.passed, secs: num(a.secs), earlyReview: !!a.earlyReview,
       byObj: tally(a.byObj), byDomain: tally(a.byDomain),
       items: Array.isArray(a.items) ? a.items.filter((x) => x && typeof x === 'object').map((x) => (x.t === 'p'
-        ? { t: 'p', id: str(x.id, ID), ans: x.ans && typeof x.ans === 'object' ? JSON.parse(JSON.stringify(x.ans)) : null, frac: num(x.frac), ok: !!x.ok }
+        ? { t: 'p', id: str(x.id, ID), ans: SP.cleanAns(x.ans, 0), frac: num(x.frac), ok: !!x.ok }
         : { t: 'q', id: str(x.id, ID), perm: ints(x.perm), picked: ints(x.picked), ok: !!x.ok, flag: !!x.flag })) : undefined,
     };
   };
