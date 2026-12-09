@@ -52,6 +52,33 @@
   };
   const OBJ_KEYS = ['seen', 'seenP', 'days', 'review', 'cards', 'runs'];
   /** Accept a parsed object only if it has the expected shape; fill missing parts. Returns null when unusable. */
+  // Whitelist + type every attempt field (imported progress is untrusted and attempts are rendered as HTML).
+  SP.cleanAttempt = function (a) {
+    const num = (x) => (Number.isFinite(Number(x)) ? Number(x) : 0);
+    const str = (x, re) => (typeof x === 'string' && (!re || re.test(x)) ? x : '');
+    const ints = (x) => (Array.isArray(x) ? x.filter((n) => Number.isInteger(n) && n >= 0 && n < 20) : []);
+    const tally = (o) => {
+      const r = {};
+      if (o && typeof o === 'object' && !Array.isArray(o)) for (const k of Object.keys(o)) {
+        if (/^[1-5](\.[0-9])?$/.test(k) && Array.isArray(o[k])) r[k] = [num(o[k][0]), num(o[k][1])];
+      }
+      return r;
+    };
+    const ID = /^[\w.-]{0,64}$/;
+    const KINDS = ['block', 'drill', 'exam', 'mock', 'paper', 'pretest', 'review'];
+    return {
+      id: str(a.id, ID), runId: str(a.runId, ID), kind: KINDS.includes(a.kind) ? a.kind : 'review',
+      mode: ['exam', 'practice', 'all', 'due'].includes(a.mode) ? a.mode : 'practice',
+      title: str(a.title).slice(0, 200), day: Number.isInteger(a.day) && a.day >= 1 && a.day <= 7 ? a.day : null,
+      block: str(a.block, ID) || null, at: num(a.at), got: num(a.got), total: num(a.total), pct: num(a.pct),
+      scaled: a.scaled == null ? undefined : num(a.scaled), passPct: a.passPct == null ? null : num(a.passPct),
+      passed: a.passed == null ? null : !!a.passed, secs: num(a.secs), earlyReview: !!a.earlyReview,
+      byObj: tally(a.byObj), byDomain: tally(a.byDomain),
+      items: Array.isArray(a.items) ? a.items.filter((x) => x && typeof x === 'object').map((x) => (x.t === 'p'
+        ? { t: 'p', id: str(x.id, ID), ans: x.ans && typeof x.ans === 'object' ? JSON.parse(JSON.stringify(x.ans)) : null, frac: num(x.frac), ok: !!x.ok }
+        : { t: 'q', id: str(x.id, ID), perm: ints(x.perm), picked: ints(x.picked), ok: !!x.ok, flag: !!x.flag })) : undefined,
+    };
+  };
   SP.normalizeState = function (s) {
     if (!s || typeof s !== 'object' || Array.isArray(s) || s.v !== 1) return null;
     const b = SP.blankState();
@@ -66,9 +93,7 @@
     if (out.last && (typeof out.last !== 'object' || typeof out.last.hash !== 'string' || !/^#\/[\w\/\-?=.&%]*$/.test(out.last.hash))) out.last = null;
     if (out.last) out.last = { hash: out.last.hash, title: typeof out.last.title === 'string' ? out.last.title : '', at: Number(out.last.at) || 0 };
     const num = (x) => (Number.isFinite(Number(x)) ? Number(x) : 0);
-    out.attempts = (out.attempts || []).filter((a) => a && typeof a === 'object').map((a) => Object.assign({}, a, {
-      id: String(a.id == null ? '' : a.id), pct: num(a.pct), scaled: num(a.scaled), at: num(a.at),
-    }));
+    out.attempts = (out.attempts || []).filter((a) => a && typeof a === 'object' && !Array.isArray(a)).map(SP.cleanAttempt);
     return out;
   };
   function read() {

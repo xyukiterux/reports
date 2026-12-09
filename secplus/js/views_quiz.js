@@ -310,7 +310,7 @@
     if (a.day) await SP.getDay(a.day);
     if (['mock', 'review', 'drill', 'paper'].includes(a.kind)) await loadEverything();
     if (!alive()) return;
-    SP.setTitle(`Results: ${a.title}`);
+    SP.setTitle(`Results: ${esc(a.title)}`);
     const objs = Object.keys(a.byObj || {}).sort((x, y) => x.localeCompare(y, undefined, { numeric: true }));
     const objRows = objs.map((o) => {
       const [c, t] = a.byObj[o]; const p = Math.round((c / t) * 100);
